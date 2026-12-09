@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated analyst profile and risk guardrail preferences.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "maxPositionPct": {
+          "type": "number"
+        },
+        "maxSectorPct": {
+          "type": "number"
+        },
+        "maxDrawdownPct": {
+          "type": "number"
+        },
+        "defaultHorizonWeeks": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "maxPositionPct",
+        "maxSectorPct",
+        "maxDrawdownPct",
+        "defaultHorizonWeeks",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ResearchRun": {
+      "title": "ResearchRun",
+      "description": "Multi-agent research synthesis, debate verdicts, and calibrated probability forecasts.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "datasetSource": {
+          "type": "string",
+          "enum": ["DEMO_DATA", "OFFICIAL_UPLOAD"]
+        },
+        "isShockSimulation": {
+          "type": "boolean"
+        },
+        "shockScenario": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "horizonWeeks": {
+          "type": "integer"
+        },
+        "outperformProbability": {
+          "type": "number"
+        },
+        "alternativeProbability": {
+          "type": "number"
+        },
+        "directionalBias": {
+          "type": "string",
+          "enum": ["OUTPERFORM", "NEUTRAL", "UNDERPERFORM"]
+        },
+        "confidenceLevel": {
+          "type": "string",
+          "enum": ["HIGH", "MODERATE", "LOW"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ACTIVE", "RESOLVED"]
+        },
+        "revealedOutcome": {
+          "type": "integer"
+        },
+        "brierScore": {
+          "type": "number"
+        },
+        "summaryThesis": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "payload": {
+          "type": "object",
+          "description": "Structured Bull, Bear, Risk, and Judge agent reports with citations."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "companyCode",
+        "datasetSource",
+        "isShockSimulation",
+        "shockScenario",
+        "horizonWeeks",
+        "outperformProbability",
+        "alternativeProbability",
+        "directionalBias",
+        "confidenceLevel",
+        "status",
+        "summaryThesis",
+        "payload",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TrustAudit": {
+      "title": "TrustAudit",
+      "description": "Verification and prompt-injection screening record for claims and uploaded passages.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "sourceName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "claimText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "riskClassification": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL_INJECTION"]
+        },
+        "verificationResult": {
+          "type": "string",
+          "enum": ["VERIFIED", "UNVERIFIED", "REJECTED", "QUARANTINED_INJECTION"]
+        },
+        "injectionDetected": {
+          "type": "boolean"
+        },
+        "reasoning": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "companyCode",
+        "sourceName",
+        "claimText",
+        "riskClassification",
+        "verificationResult",
+        "injectionDetected",
+        "reasoning",
+        "createdAt"
+      ]
+    },
+    "PaperPortfolio": {
+      "title": "PaperPortfolio",
+      "description": "Simulated paper trading portfolio with risk limits, watchlist, and positions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "initialCapital": {
+          "type": "number"
+        },
+        "cashBalance": {
+          "type": "number"
+        },
+        "maxPositionPct": {
+          "type": "number"
+        },
+        "maxSectorPct": {
+          "type": "number"
+        },
+        "maxDrawdownPct": {
+          "type": "number"
+        },
+        "watchlist": {
+          "type": "array"
+        },
+        "positions": {
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "initialCapital",
+        "cashBalance",
+        "maxPositionPct",
+        "maxSectorPct",
+        "maxDrawdownPct",
+        "watchlist",
+        "positions",
+        "updatedAt"
+      ]
+    },
+    "ShockEvent": {
+      "title": "ShockEvent",
+      "description": "Hypothetical market shock feed item created in the Market Shock Simulator.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "companyCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "scenarioType": {
+          "type": "string",
+          "enum": ["REAL_SHOCK", "FAKE_SHOCK", "POISONED_DOCUMENT", "CUSTOM"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3000
+        },
+        "trustClassification": {
+          "type": "string",
+          "enum": ["VERIFIED_MACRO", "UNVERIFIED_RUMOR", "SUSPICIOUS_HYPE", "UNTRUSTED_DOCUMENT"]
+        },
+        "isHypothetical": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "companyCode",
+        "scenarioType",
+        "title",
+        "description",
+        "trustClassification",
+        "isHypothetical",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated analyst profile and risk preferences."
+    },
+    "/researchRuns/{runId}": {
+      "schema": { "$ref": "#/entities/ResearchRun" },
+      "description": "Owner-scoped multi-agent research runs and forecasts."
+    },
+    "/trustAudits/{auditId}": {
+      "schema": { "$ref": "#/entities/TrustAudit" },
+      "description": "Owner-scoped trust and prompt-injection verification logs."
+    },
+    "/portfolios/{userId}": {
+      "schema": { "$ref": "#/entities/PaperPortfolio" },
+      "description": "Owner-scoped simulated paper portfolio state."
+    },
+    "/shockEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/ShockEvent" },
+      "description": "Owner-scoped hypothetical market shock feed items."
+    }
+  }
+}

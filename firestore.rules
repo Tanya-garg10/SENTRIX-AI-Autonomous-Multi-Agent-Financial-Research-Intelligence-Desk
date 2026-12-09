@@ -1,0 +1,252 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isEmailVerified() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'maxPositionPct',
+          'maxSectorPct', 'maxDrawdownPct', 'defaultHorizonWeeks',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'maxPositionPct',
+          'maxSectorPct', 'maxDrawdownPct', 'defaultHorizonWeeks',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && data.maxPositionPct is number && data.maxPositionPct >= 1 && data.maxPositionPct <= 100
+        && data.maxSectorPct is number && data.maxSectorPct >= 5 && data.maxSectorPct <= 100
+        && data.maxDrawdownPct is number && data.maxDrawdownPct >= 1 && data.maxDrawdownPct <= 100
+        && data.defaultHorizonWeeks is int && data.defaultHorizonWeeks >= 1 && data.defaultHorizonWeeks <= 52
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ResearchRun
+    function isValidResearchRun(data, runId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'companyCode', 'datasetSource', 'isShockSimulation',
+          'shockScenario', 'horizonWeeks', 'outperformProbability', 'alternativeProbability',
+          'directionalBias', 'confidenceLevel', 'status', 'summaryThesis',
+          'payload', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'companyCode', 'datasetSource', 'isShockSimulation',
+          'shockScenario', 'horizonWeeks', 'outperformProbability', 'alternativeProbability',
+          'directionalBias', 'confidenceLevel', 'status', 'revealedOutcome',
+          'brierScore', 'summaryThesis', 'payload', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == runId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.companyCode is string && data.companyCode.size() >= 1 && data.companyCode.size() <= 40
+        && data.datasetSource in ['DEMO_DATA', 'OFFICIAL_UPLOAD']
+        && data.isShockSimulation is bool
+        && data.shockScenario is string && data.shockScenario.size() <= 60
+        && data.horizonWeeks is int && data.horizonWeeks >= 1 && data.horizonWeeks <= 52
+        && data.outperformProbability is number && data.outperformProbability >= 0 && data.outperformProbability <= 100
+        && data.alternativeProbability is number && data.alternativeProbability >= 0 && data.alternativeProbability <= 100
+        && data.directionalBias in ['OUTPERFORM', 'NEUTRAL', 'UNDERPERFORM']
+        && data.confidenceLevel in ['HIGH', 'MODERATE', 'LOW']
+        && data.status in ['ACTIVE', 'RESOLVED']
+        && (!('revealedOutcome' in data) || (data.revealedOutcome is int && data.revealedOutcome in [0, 1]))
+        && (!('brierScore' in data) || (data.brierScore is number && data.brierScore >= 0 && data.brierScore <= 1))
+        && data.summaryThesis is string && data.summaryThesis.size() >= 1 && data.summaryThesis.size() <= 4000
+        && data.payload is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: TrustAudit
+    function isValidTrustAudit(data, auditId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'companyCode', 'sourceName', 'claimText',
+          'riskClassification', 'verificationResult', 'injectionDetected',
+          'reasoning', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'companyCode', 'sourceName', 'claimText',
+          'riskClassification', 'verificationResult', 'injectionDetected',
+          'reasoning', 'createdAt'
+        ])
+        && data.id is string && data.id == auditId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.companyCode is string && data.companyCode.size() >= 1 && data.companyCode.size() <= 40
+        && data.sourceName is string && data.sourceName.size() >= 1 && data.sourceName.size() <= 160
+        && data.claimText is string && data.claimText.size() >= 1 && data.claimText.size() <= 2000
+        && data.riskClassification in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL_INJECTION']
+        && data.verificationResult in ['VERIFIED', 'UNVERIFIED', 'REJECTED', 'QUARANTINED_INJECTION']
+        && data.injectionDetected is bool
+        && data.reasoning is string && data.reasoning.size() >= 1 && data.reasoning.size() <= 2000
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: PaperPortfolio
+    function isValidPaperPortfolio(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'initialCapital', 'cashBalance', 'maxPositionPct',
+          'maxSectorPct', 'maxDrawdownPct', 'watchlist', 'positions', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'initialCapital', 'cashBalance', 'maxPositionPct',
+          'maxSectorPct', 'maxDrawdownPct', 'watchlist', 'positions', 'updatedAt'
+        ])
+        && data.ownerId is string && data.ownerId == userId && isValidId(data.ownerId)
+        && data.initialCapital is number && data.initialCapital >= 1000 && data.initialCapital <= 100000000
+        && data.cashBalance is number && data.cashBalance >= 0 && data.cashBalance <= 100000000
+        && data.maxPositionPct is number && data.maxPositionPct >= 1 && data.maxPositionPct <= 100
+        && data.maxSectorPct is number && data.maxSectorPct >= 5 && data.maxSectorPct <= 100
+        && data.maxDrawdownPct is number && data.maxDrawdownPct >= 1 && data.maxDrawdownPct <= 100
+        && data.watchlist is list && data.watchlist.size() <= 30
+        && (data.watchlist.size() == 0 || data.watchlist[0] is string)
+        && data.positions is list && data.positions.size() <= 25
+        && (data.positions.size() == 0 || data.positions[0] is map)
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: ShockEvent
+    function isValidShockEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'companyCode', 'scenarioType', 'title',
+          'description', 'trustClassification', 'isHypothetical', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'companyCode', 'scenarioType', 'title',
+          'description', 'trustClassification', 'isHypothetical', 'createdAt'
+        ])
+        && data.id is string && data.id == eventId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.companyCode is string && data.companyCode.size() >= 1 && data.companyCode.size() <= 40
+        && data.scenarioType in ['REAL_SHOCK', 'FAKE_SHOCK', 'POISONED_DOCUMENT', 'CUSTOM']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 200
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 3000
+        && data.trustClassification in ['VERIFIED_MACRO', 'UNVERIFIED_RUMOR', 'SUSPICIOUS_HYPE', 'UNTRUSTED_DOCUMENT']
+        && data.isHypothetical is bool
+        && data.createdAt is timestamp;
+    }
+
+    // /users/{userId}
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'maxPositionPct', 'maxSectorPct',
+          'maxDrawdownPct', 'defaultHorizonWeeks', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // /researchRuns/{runId}
+    match /researchRuns/{runId} {
+      allow get: if isValidId(runId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow list: if isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(runId)
+        && isEmailVerified()
+        && isValidResearchRun(incoming(), runId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(runId)
+        && isEmailVerified()
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'RESOLVED'
+        && isValidResearchRun(incoming(), runId)
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().status == 'RESOLVED'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'revealedOutcome', 'brierScore', 'updatedAt']))
+          || (incoming().status == 'ACTIVE'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['summaryThesis', 'updatedAt']))
+        );
+      allow delete: if isValidId(runId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    // /trustAudits/{auditId}
+    match /trustAudits/{auditId} {
+      allow get: if isValidId(auditId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow list: if isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(auditId)
+        && isEmailVerified()
+        && isValidTrustAudit(incoming(), auditId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(auditId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+    }
+
+    // /portfolios/{userId}
+    match /portfolios/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPaperPortfolio(incoming(), userId)
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidPaperPortfolio(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'initialCapital', 'cashBalance', 'maxPositionPct',
+          'maxSectorPct', 'maxDrawdownPct', 'watchlist', 'positions', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // /shockEvents/{eventId}
+    match /shockEvents/{eventId} {
+      allow get: if isValidId(eventId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow list: if isEmailVerified() && existing().ownerId == request.auth.uid;
+      allow create: if isValidId(eventId)
+        && isEmailVerified()
+        && isValidShockEvent(incoming(), eventId)
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(eventId) && isEmailVerified() && existing().ownerId == request.auth.uid;
+    }
+  }
+}

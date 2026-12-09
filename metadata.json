@@ -1,0 +1,6 @@
+{
+  "name": "SENTRIX AI",
+  "description": "Autonomous Multi-Agent Financial Intelligence & Research Desk. Find the Signal. Verify the Truth. Predict with Confidence.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
