@@ -1,49 +1,163 @@
-# SENTRIX AI
-**Find the Signal, Verify the Truth, Predict with Confidence**
+# SENTRIX AI: Autonomous Multi-Agent Financial Research Intelligence Desk
 
-SENTRIX AI is an autonomous multi-agent financial intelligence and research terminal designed to help investors analyze anonymized company datasets, evaluate conflicting market perspectives, detect misinformation and prompt-injection attacks, generate calibrated probability forecasts, and manage simulated paper portfolios.
+> **Find the Signal. Verify the Truth. Predict with Confidence.**
 
-## Core Architecture
+SENTRIX AI is an advanced autonomous multi-agent financial intelligence platform designed to help investors analyze anonymized company datasets, evaluate conflicting market perspectives, detect misinformation and prompt-injection attacks, generate calibrated probability forecasts, and manage simulated paper portfolios—all within a secure, zero-trust environment.
 
-- **Overview Command Center**: Live metrics dashboard showing active dataset statistics, saved agent runs, trust audits, and simulated portfolio holdings.
-- **Research Desk**: Upload and analyze CSV, JSON, and text documents; search anonymized companies; inspect historical price/volume charts, financial statements, and traceable evidence citations.
-- **Agent Arena (Bull · Bear · Risk · Judge)**: Server-side multi-agent orchestration powered by Google's `@google/genai` SDK using `gemini-4-hydrogen` with structured JSON schemas and `ThinkingLevel.HIGH` for Judge adjudication.
-- **Forecast Lab**: Generate probability-based forecasts with ground-truth outcome resolution and Brier score calibration (`BS = (p - o)^2`).
-- **Trust & Verification Center**: Screen uploaded content for unverified rumors, contradictory claims, and prompt-injection payloads.
-- **Portfolio Manager**: Simulated paper-trading portfolio with position limits, sector exposure limits, drawdown thresholds, and stress-test scenarios.
-- **Market Shock Simulator**: Interactive workspace demonstrating Real Shock (macro rate hike), Fake Shock (unverified fraud rumor), and Poisoned Document (prompt injection) scenarios.
-- **Reports & Insights**: Generate institutional research dossiers with Markdown, JSON, and Print/PDF export options.
+---
 
-## Persistence & Security
-
-- **Firebase Authentication & Firestore**: Google Sign-In (`signInWithPopup`) with hardened `firestore.rules` enforcing owner isolation, verified email checks, strict field schemas, server timestamps, and terminal state locks on resolved forecasts.
-- **Zero-Trust Prompt Injection Defense**: All uploaded documents and feed items are treated as untrusted data, screened for override patterns before agent execution.
-- **Server-Side API Keys**: `GEMINI_API_KEY` is accessed exclusively on the Express backend (`server.ts` / `server/agents.ts`) and never exposed to client code.
-
-## Getting Started
+## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18+ or Bun
-- Firebase project with Firestore enabled
-- Google Gemini API key
+- **Node.js 18+** or **Bun** runtime
+- **Firebase project** with Firestore enabled
+- **Google Gemini API key** (for AI agent capabilities)
 
 ### Installation
-1. Clone the repository
-2. Install dependencies: `bun install` or `npm install`
-3. Copy `.env.example` to `.env` and configure your Firebase and Gemini API keys
-4. Run the development server: `bun run dev` or `npm run dev`
+```bash
+# Clone the repository
+git clone https://github.com/Tanya-garg10/SENTRIX-AI-Autonomous-Multi-Agent-Financial-Research-Intelligence-Desk.git
 
-### Features in Action
-- **Research Desk**: Upload financial datasets for analysis
-- **Agent Arena**: Run multi-agent financial analysis sessions
-- **Forecast Lab**: Generate and track probability forecasts
-- **Portfolio Manager**: Manage simulated paper portfolios with risk controls
+# Navigate to project directory
+cd SENTRIX-AI-Autonomous-Multi-Agent-Financial-Research-Intelligence-Desk
 
-## Hackathon Compliance & Disclosures
+# Install dependencies
+bun install  # or npm install
 
-- **Dataset-Only Facts**: Agents are constrained to the active dataset (`DEMO_DATA` when seeded, `OFFICIAL_UPLOAD` when uploaded) and never attempt to de-anonymize companies or fetch external market prices.
-- **Paper Trading Only**: All portfolio transactions and stress tests are simulated for financial education and research purposes; outputs are probabilistic estimates, never guaranteed results.
-- **AI & Model Disclosure**: Built with the Google Gemini API (`@google/genai` TypeScript SDK using Gemini 4) for multi-agent structured synthesis and AI coding assistance during engineering.
+# Configure environment
+cp .env.example .env
+# Edit .env with your Firebase and Gemini API credentials
 
-## License
-This project is developed for educational and research purposes.
+# Start development server
+bun run dev  # or npm run dev
+```
+
+---
+
+## 🏗️ Architecture Overview
+
+### Core Modules
+
+| Module | Description |
+|--------|-------------|
+| **📊 Overview Command Center** | Real-time dashboard showing active dataset metrics, agent run history, trust audits, and portfolio performance |
+| **🔬 Research Desk** | Upload and analyze financial datasets (CSV/JSON), search anonymized companies, inspect historical charts and financial statements |
+| **🤖 Agent Arena** | Multi-agent orchestration (Bull, Bear, Risk, Judge) powered by Google Gemini 4 with structured JSON schemas |
+| **📈 Forecast Lab** | Probability-based forecasting with ground-truth validation and Brier score calibration |
+| **🛡️ Trust & Verification** | Zero-trust content screening for rumors, contradictions, and prompt-injection attacks |
+| **💼 Portfolio Manager** | Simulated paper trading with position limits, sector exposure controls, and stress testing |
+| **⚡ Market Shock Simulator** | Interactive scenario testing (Real Shock, Fake Shock, Poisoned Document) |
+| **📄 Reports & Insights** | Institutional-grade research dossiers with multiple export formats |
+
+---
+
+## 🔧 Technical Implementation
+
+### Backend Architecture
+- **Express.js server** with TypeScript
+- **Firebase Authentication** (Google Sign-In) + **Firestore** for persistence
+- **Hardened security rules** with owner isolation, schema validation, and audit trails
+- **Server-side API key management** (never exposed to client)
+
+### Agent System
+- **Multi-agent orchestration** using `@google/genai` SDK
+- **Gemini 4 Hydrogen** with structured JSON output
+- **ThinkingLevel.HIGH** for Judge agent adjudication
+- **Strict dataset constraints** to prevent external data leaks
+
+### Frontend
+- **React + TypeScript** with Vite build system
+- **Real-time Firebase integration**
+- **Responsive UI components** with skeleton loading states
+- **Interactive data visualization**
+
+---
+
+## 🛡️ Security & Compliance
+
+### Zero-Trust Design
+- **Prompt injection defense**: All user content treated as untrusted, screened before processing
+- **Dataset isolation**: Agents constrained to uploaded datasets only
+- **API key protection**: Gemini API keys exclusively server-side
+- **Field-level validation**: Strict Firestore schema enforcement
+
+### Compliance Features
+- **Paper trading only**: All portfolio activities are simulated for research/education
+- **Probabilistic outputs**: Forecasts are estimates, not guarantees
+- **Dataset constraints**: No external market data fetching or company de-anonymization
+- **AI transparency**: Clear disclosure of Google Gemini API usage
+
+---
+
+## 📊 Use Cases
+
+### For Financial Analysts
+- Upload proprietary datasets for AI-assisted analysis
+- Generate probability-weighted forecasts with confidence intervals
+- Test investment theses against conflicting agent perspectives
+
+### For Researchers
+- Study multi-agent decision-making in financial contexts
+- Analyze misinformation detection efficacy
+- Evaluate forecast calibration and accuracy metrics
+
+### For Educators
+- Simulate market scenarios for classroom demonstrations
+- Teach quantitative risk management principles
+- Demonstrate prompt injection vulnerabilities and defenses
+
+---
+
+## 📈 Key Metrics & Features
+
+### Forecast Accuracy
+- **Brier Score tracking**: `BS = (p - o)²` where p=prediction, o=outcome
+- **Calibration curves**: Visual representation of prediction reliability
+- **Ground-truth resolution**: Automated outcome verification system
+
+### Portfolio Management
+- **Position limits**: Configurable per-instrument exposure caps
+- **Sector diversification**: Automated exposure monitoring
+- **Stress testing**: Scenario-based portfolio resilience evaluation
+
+### Trust Verification
+- **Contradiction detection**: Identify conflicting claims across sources
+- **Rumor screening**: Flag unverified market narratives
+- **Injection prevention**: Block malicious prompt override attempts
+
+---
+
+## 🤝 Contributing
+
+We welcome contributions! Please:
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes with tests
+4. Submit a pull request with clear documentation
+
+---
+
+## 📄 License
+
+This project is developed for **educational and research purposes**. All financial analyses and forecasts are **simulated** and should not be used for actual investment decisions.
+
+---
+
+## 🔗 Links
+
+- **GitHub Repository**: [SENTRIX-AI-Autonomous-Multi-Agent-Financial-Research-Intelligence-Desk](https://github.com/Tanya-garg10/SENTRIX-AI-Autonomous-Multi-Agent-Financial-Research-Intelligence-Desk)
+- **Live Demo**: *Coming soon*
+- **Documentation**: *See `/docs` directory for API documentation*
+
+---
+
+## 🏆 Acknowledgments
+
+Built with:
+- **Google Gemini API** for multi-agent intelligence
+- **Firebase** for secure data persistence
+- **React + TypeScript** for frontend interactivity
+- **Express.js** for robust backend services
+
+> *"In financial markets, uncertainty is the only certainty. SENTRIX AI helps you navigate it."*
