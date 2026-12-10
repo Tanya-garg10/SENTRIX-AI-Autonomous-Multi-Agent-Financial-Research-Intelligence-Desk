@@ -88,16 +88,16 @@ ${(p.judge.riskFactors ?? []).map((rf) => `- ${rf}`).join('\n') || '- None liste
 
 ### Agent Disagreements & Judge Resolution
 ${(p.judge.disagreementsResolved ?? [])
-  .map((d) => `- **${d.topic}**: Bull (${d.bullView}) vs Bear/Risk (${d.bearOrRiskView}) → **Judge Resolution:** ${d.judgeResolution}`)
-  .join('\n') || '- None recorded'}
+        .map((d) => `- **${d.topic}**: Bull (${d.bullView}) vs Bear/Risk (${d.bearOrRiskView}) → **Judge Resolution:** ${d.judgeResolution}`)
+        .join('\n') || '- None recorded'}
 
 ## 5. Evidence Citations
 ${allCitations
-  .map(
-    (c) =>
-      `- [${c.verificationStatus}] ${c.claim} (${c.sourceDoc}, ${c.reference}) — ${c.supportingEvidence}`
-  )
-  .join('\n')}
+        .map(
+          (c) =>
+            `- [${c.verificationStatus}] ${c.claim} (${c.sourceDoc}, ${c.reference}) — ${c.supportingEvidence}`
+        )
+        .join('\n')}
 
 ## 6. Portfolio Implications
 - Current Paper Position: ${position ? `${position.shares} shares (Cost ${position.allocatedCapital})` : 'No active paper allocation'}
@@ -131,6 +131,30 @@ DISCLAIMER: SENTRIX AI outputs are for financial education and simulated paper r
     onToast?.('success', 'JSON Dossier Exported', `${activeRun.companyCode} data saved.`);
   };
 
+  const handlePrint = () => {
+    // First, check if browser supports print
+    if (typeof window === 'undefined' || !window.print) {
+      onToast?.('error', 'Print Not Available', 'Your browser does not support printing.');
+      return;
+    }
+
+    // Store original title
+    const originalTitle = document.title;
+
+    // Set a print-friendly title
+    document.title = `SENTRIX AI Report - ${activeRun.companyCode}`;
+
+    // Open print dialog
+    window.print();
+
+    // Restore original title after a delay
+    setTimeout(() => {
+      document.title = originalTitle;
+    }, 1000);
+
+    onToast?.('info', 'Print Dialog Opened', 'Use browser options to save as PDF.');
+  };
+
   if (!activeRun || !activeRun.payload) {
     return (
       <div className="editorial-card p-10 text-center space-y-2">
@@ -156,8 +180,8 @@ DISCLAIMER: SENTRIX AI outputs are for financial education and simulated paper r
     activeRun.directionalBias === 'OUTPERFORM'
       ? 'text-[#687A52]'
       : activeRun.directionalBias === 'UNDERPERFORM'
-      ? 'text-[#A35241]'
-      : 'text-[#252821]';
+        ? 'text-[#A35241]'
+        : 'text-[#252821]';
 
   return (
     <div className="space-y-7">
@@ -206,8 +230,8 @@ DISCLAIMER: SENTRIX AI outputs are for financial education and simulated paper r
 
           <button
             type="button"
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#FFFFFF] border border-[#D9D9D0] text-xs font-medium text-[#252821] hover:border-[#252821]/50 transition-colors cursor-pointer"
+            onClick={handlePrint}
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#FFFFFF] border border-[#D9D9D0] text-xs font-medium text-[#252821] hover:border-[#252821]/50 transition-colors cursor-pointer print:hidden"
           >
             <Printer className="w-3.5 h-3.5 text-[#5E6157]" />
             Print / PDF
@@ -370,9 +394,8 @@ DISCLAIMER: SENTRIX AI outputs are for financial education and simulated paper r
                       <td className="py-2.5 pr-4 font-mono text-[#5E6157]">{c.sourceDoc}</td>
                       <td className="py-2.5 pr-4 font-mono text-[#7D7465]">{c.reference}</td>
                       <td
-                        className={`py-2.5 font-mono font-medium ${
-                          c.verificationStatus === 'VERIFIED' ? 'text-[#687A52]' : 'text-[#A35241]'
-                        }`}
+                        className={`py-2.5 font-mono font-medium ${c.verificationStatus === 'VERIFIED' ? 'text-[#687A52]' : 'text-[#A35241]'
+                          }`}
                       >
                         {c.verificationStatus}
                       </td>

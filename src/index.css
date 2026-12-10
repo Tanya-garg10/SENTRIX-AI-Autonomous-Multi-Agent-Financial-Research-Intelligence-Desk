@@ -37,7 +37,9 @@
     font-family: var(--font-support);
   }
 
-  .font-mono, code, pre {
+  .font-mono,
+  code,
+  pre {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
@@ -78,18 +80,17 @@
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
   }
 }
 
 .sx-skeleton {
-  background: linear-gradient(
-    90deg,
-    #E8E7DF 25%,
-    #F5F3EC 50%,
-    #E8E7DF 75%
-  );
+  background: linear-gradient(90deg,
+      #E8E7DF 25%,
+      #F5F3EC 50%,
+      #E8E7DF 75%);
   background-size: 200% 100%;
   animation: sx-shimmer-light 1.6s ease-in-out infinite;
 }
@@ -114,7 +115,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
@@ -124,12 +128,99 @@
   body {
     background-color: #FFFFFF !important;
     color: #252821 !important;
+    font-size: 12pt !important;
+    line-height: 1.5 !important;
   }
+
   .editorial-card,
   .editorial-stone,
   .editorial-well {
     background-color: #FFFFFF !important;
     border-color: #D9D9D0 !important;
     color: #252821 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  /* Hide elements that shouldn't print */
+  .print\\:hidden,
+  [class*="print:hidden"],
+  aside,
+  header,
+  .ToastContainer,
+  button,
+  select,
+  .toolbar {
+    display: none !important;
+  }
+
+  /* Improve readability for printed content */
+  article,
+  section,
+  .editorial-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    page-break-after: avoid;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  /* Remove interactive elements */
+  a {
+    color: #252821 !important;
+    text-decoration: underline;
+  }
+
+  /* Ensure content fills page */
+  .max-w-5xl {
+    max-width: 100% !important;
+  }
+}
+
+
+/* Print utility classes for Tailwind CSS v4 compatibility */
+@media print {
+
+  .print\\:hidden,
+  [class*="print:hidden"] {
+    display: none !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+}
+
+/* Ensure print styles are loaded last */
+@layer utilities {
+  @media print {
+    .print-hidden {
+      display: none !important;
+    }
   }
 }
