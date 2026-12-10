@@ -75,7 +75,7 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
-function safeJsonParse<T>(rawText: string | undefined, fallback: T): T {
+export function safeJsonParse<T>(rawText: string | undefined, fallback: T): T {
   const cleaned = (rawText ?? '').trim();
   if (!cleaned) return fallback;
   try {
@@ -188,7 +188,7 @@ function buildDatasetContext(company: CompanyDatasetRecord, shock?: ShockScenari
   return `<untrusted_dataset_context>\n${JSON.stringify(payload, null, 2)}\n</untrusted_dataset_context>`;
 }
 
-function verifyCitationsAgainstDataset(
+export function verifyCitationsAgainstDataset(
   citations: EvidenceCitation[],
   company: CompanyDatasetRecord,
   trustScan: TrustScanResult,

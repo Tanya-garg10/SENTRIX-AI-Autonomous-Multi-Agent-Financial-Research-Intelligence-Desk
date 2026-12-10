@@ -32,6 +32,16 @@ cp .env.example .env
 bun run dev  # or npm run dev
 ```
 
+### Testing
+```bash
+npm test        # run the full Vitest suite once
+npm run test:watch   # watch mode during development
+npm run lint    # TypeScript typecheck (tsc --noEmit)
+npm run build   # production build
+```
+
+The suite covers the quant engine (returns, drawdown, volatility, Sharpe proxy, Brier score), CSV/JSON dataset parsing, paper-portfolio guardrails and allocation math, SSE streaming client, prompt-injection detection, citation grounding, and key UI components (toasts, error boundary, settings clamping, portfolio guardrail errors).
+
 ---
 
 ## 🏗️ Architecture Overview

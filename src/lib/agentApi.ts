@@ -1,3 +1,4 @@
+import { parseSseBuffer } from './sse.ts';
 import type {
   CompanyDatasetRecord,
   MultiAgentAnalysisResponse,
@@ -42,31 +43,24 @@ export async function runStreamingAnalysis(
     if (done) break;
     buffer += decoder.decode(value, { stream: true });
 
-    const chunks = buffer.split('\n\n');
-    buffer = chunks.pop() ?? '';
+    const { events, rest } = parseSseBuffer(buffer);
+    buffer = rest;
 
-    for (const chunk of chunks) {
-      const lines = chunk.split('\n');
-      let eventType = 'message';
-      let dataStr = '';
-
-      for (const line of lines) {
-        if (line.startsWith('event:')) {
-          eventType = line.slice(6).trim();
-        } else if (line.startsWith('data:')) {
-          dataStr += line.slice(5).trim();
-        }
+    for (const { event: eventType, data: dataStr } of events) {
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(dataStr);
+      } catch {
+        continue;
       }
-
-      if (!dataStr) continue;
-      const parsed = JSON.parse(dataStr);
+      const payload = parsed as Record<string, unknown>;
 
       if (eventType === 'progress') {
-        onProgress(parsed.stage as AgentStage, String(parsed.message || ''));
+        onProgress(payload.stage as AgentStage, String(payload.message || ''));
       } else if (eventType === 'result') {
         finalResult = parsed as MultiAgentAnalysisResponse;
       } else if (eventType === 'error') {
-        streamError = String(parsed.error || 'Agent execution error.');
+        streamError = String(payload.error || 'Agent execution error.');
       }
     }
   }

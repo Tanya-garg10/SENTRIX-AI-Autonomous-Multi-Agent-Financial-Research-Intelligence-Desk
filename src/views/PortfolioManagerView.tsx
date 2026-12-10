@@ -15,6 +15,17 @@ import {
 } from 'recharts';
 import { AlertTriangle, Bookmark, Loader2, Plus, ShieldAlert, Trash2 } from 'lucide-react';
 import type { ToastMessage } from '../components/ToastContainer.tsx';
+import {
+  closePaperPosition,
+  computePortfolioTotals,
+  computePositionSnapshots,
+  computeSectorExposure,
+  computeStressImpact,
+  evaluateAllocation,
+  simulatePortfolioPerformance,
+  toggleWatchlistCode,
+  type StressScenario,
+} from '../lib/portfolioEngine.ts';
 import type { CompanyDatasetRecord, PaperPortfolioState } from '../types/sentrix.ts';
 
 interface PortfolioManagerViewProps {
@@ -36,7 +47,7 @@ export const PortfolioManagerView: React.FC<PortfolioManagerViewProps> = ({
   const [allocAmount, setAllocAmount] = useState(150000);
   const [busy, setBusy] = useState(false);
   const [guardrailError, setGuardrailError] = useState<string | null>(null);
-  const [stressScenario, setStressScenario] = useState<'NONE' | 'DRAWDOWN_10' | 'RATE_50BPS' | 'VOL_2X'>('NONE');
+  const [stressScenario, setStressScenario] = useState<StressScenario>('NONE');
 
   useEffect(() => {
     if (!companies.some((c) => c.code === allocCode)) {
@@ -44,32 +55,15 @@ export const PortfolioManagerView: React.FC<PortfolioManagerViewProps> = ({
     }
   }, [companies, allocCode]);
 
-  const positionSnapshots = useMemo(() => {
-    return portfolio.positions.map((pos) => {
-      const comp = companies.find((c) => c.code === pos.companyCode);
-      const currentPrice = comp?.quantSummary.latestClose ?? pos.avgEntryPrice;
-      const marketValue = pos.shares * currentPrice;
-      const costBasis = pos.shares * pos.avgEntryPrice;
-      const pnl = marketValue - costBasis;
-      const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
-      const vol = comp?.quantSummary.annualizedVolatilityPct ?? 20;
-      return {
-        ...pos,
-        currentPrice,
-        marketValue,
-        pnl,
-        pnlPct,
-        vol,
-      };
-    });
-  }, [portfolio.positions, companies]);
+  const positionSnapshots = useMemo(
+    () => computePositionSnapshots(portfolio.positions, companies),
+    [portfolio.positions, companies]
+  );
 
-  const holdingsTotal = positionSnapshots.reduce((s, p) => s + p.marketValue, 0);
-  const totalNav = portfolio.cashBalance + holdingsTotal;
-  const totalReturnPct =
-    portfolio.initialCapital > 0
-      ? ((totalNav - portfolio.initialCapital) / portfolio.initialCapital) * 100
-      : 0;
+  const { holdingsTotal, totalNav, totalReturnPct } = useMemo(
+    () => computePortfolioTotals(positionSnapshots, portfolio.cashBalance, portfolio.initialCapital),
+    [positionSnapshots, portfolio.cashBalance, portfolio.initialCapital]
+  );
 
   const allocationData = [
     ...positionSnapshots.map((p) => ({
@@ -79,114 +73,27 @@ export const PortfolioManagerView: React.FC<PortfolioManagerViewProps> = ({
     { name: 'Cash Reserve', value: Math.round(portfolio.cashBalance) },
   ];
 
-  const sectorExposureData = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const pos of positionSnapshots) {
-      map[pos.sectorLabel] = (map[pos.sectorLabel] ?? 0) + pos.marketValue;
-    }
-    return Object.entries(map).map(([sector, value]) => ({
-      sector,
-      pct: totalNav > 0 ? Number(((value / totalNav) * 100).toFixed(1)) : 0,
-      value: Math.round(value),
-    }));
-  }, [positionSnapshots, totalNav]);
+  const sectorExposureData = useMemo(
+    () => computeSectorExposure(positionSnapshots, totalNav),
+    [positionSnapshots, totalNav]
+  );
 
-  const { perfSeries, maxSimulatedDd, hasBenchmarkSeries } = useMemo(() => {
-    const shortestLen = Math.min(
-      ...companies.map((c) => c.priceSeries.length).filter((len) => len > 0),
-      60
-    );
-    if (!Number.isFinite(shortestLen) || shortestLen <= 1) {
-      return { perfSeries: [], maxSimulatedDd: 0, hasBenchmarkSeries: false };
-    }
+  const { perfSeries, maxSimulatedDd, hasBenchmarkSeries } = useMemo(
+    () => simulatePortfolioPerformance(companies, portfolio),
+    [companies, portfolio]
+  );
 
-    const refComp = companies[0];
-    const bench0 = refComp?.priceSeries[0]?.benchmarkClose ?? 0;
-    const hasBench = bench0 > 0;
-
-    const series: Array<{
-      date: string;
-      portfolioIndex: number;
-      benchmarkIndex?: number;
-      drawdownPct: number;
-    }> = [];
-    let peak = 100;
-    let maxDd = 0;
-
-    for (let i = 0; i < shortestLen; i++) {
-      const date = refComp.priceSeries[i]?.date ?? `D${i}`;
-      const benchCurr = refComp.priceSeries[i]?.benchmarkClose ?? 0;
-      const benchmarkIndex =
-        hasBench && benchCurr > 0 ? Number(((benchCurr / bench0) * 100).toFixed(2)) : undefined;
-
-      let navAtDay = portfolio.cashBalance;
-      for (const pos of portfolio.positions) {
-        const comp = companies.find((c) => c.code === pos.companyCode);
-        if (!comp || !comp.priceSeries[i] || !comp.priceSeries[0] || comp.priceSeries[0].close <= 0) {
-          navAtDay += pos.allocatedCapital;
-        } else {
-          const ratio = comp.priceSeries[i].close / comp.priceSeries[0].close;
-          navAtDay += pos.allocatedCapital * ratio;
-        }
-      }
-
-      const startNav =
-        portfolio.cashBalance +
-        portfolio.positions.reduce((s, p) => s + p.allocatedCapital, 0);
-      const portfolioIndex = startNav > 0 ? Number(((navAtDay / startNav) * 100).toFixed(2)) : 100;
-
-      if (portfolioIndex > peak) peak = portfolioIndex;
-      const dd = peak > 0 ? Number((((portfolioIndex - peak) / peak) * 100).toFixed(2)) : 0;
-      if (Math.abs(dd) > maxDd) maxDd = Math.abs(dd);
-
-      series.push(
-        benchmarkIndex !== undefined
-          ? { date, portfolioIndex, benchmarkIndex, drawdownPct: dd }
-          : { date, portfolioIndex, drawdownPct: dd }
-      );
-    }
-
-    return { perfSeries: series, maxSimulatedDd: Number(maxDd.toFixed(2)), hasBenchmarkSeries: hasBench };
-  }, [companies, portfolio.cashBalance, portfolio.positions]);
-
-  const stressImpact = useMemo(() => {
-    if (stressScenario === 'NONE') return { deltaVal: 0, label: 'Baseline (No Stress)' };
-    if (stressScenario === 'DRAWDOWN_10') {
-      return {
-        deltaVal: -holdingsTotal * 0.1,
-        label: '-10% Broad Equity Drawdown',
-      };
-    }
-    if (stressScenario === 'RATE_50BPS') {
-      const weightedImpact = positionSnapshots.reduce((sum, p) => {
-        const comp = companies.find((c) => c.code === p.companyCode);
-        const de = comp?.financials[comp.financials.length - 1]?.debtToEquity ?? 0.5;
-        const shockFactor = de > 0.7 ? -0.065 : -0.025;
-        return sum + p.marketValue * shockFactor;
-      }, 0);
-      return {
-        deltaVal: weightedImpact,
-        label: '+50 bps Policy Rate Shock',
-      };
-    }
-    const volShock = positionSnapshots.reduce(
-      (sum, p) => sum - p.marketValue * Math.min(0.25, (p.vol / 100) * 0.35),
-      0
-    );
-    return {
-      deltaVal: volShock,
-      label: '2x Volatility Tail Event',
-    };
-  }, [stressScenario, holdingsTotal, positionSnapshots, companies]);
+  const stressImpact = useMemo(
+    () => computeStressImpact(stressScenario, positionSnapshots, holdingsTotal, companies),
+    [stressScenario, positionSnapshots, holdingsTotal, companies]
+  );
 
   const handleToggleWatchlist = async (code: string) => {
     setBusy(true);
     setGuardrailError(null);
     try {
       const exists = portfolio.watchlist.includes(code);
-      const nextList = exists
-        ? portfolio.watchlist.filter((w) => w !== code)
-        : [...portfolio.watchlist, code].slice(0, 30);
+      const nextList = toggleWatchlistCode(portfolio.watchlist, code);
       await onUpdatePortfolio({ ...portfolio, watchlist: nextList });
       onToast?.('info', exists ? 'Removed from Watchlist' : 'Added to Watchlist', code);
     } catch (err) {
@@ -203,74 +110,25 @@ export const PortfolioManagerView: React.FC<PortfolioManagerViewProps> = ({
       setGuardrailError('Select a valid company from the active dataset.');
       return;
     }
-    if (!Number.isFinite(allocAmount) || allocAmount <= 0) {
-      setGuardrailError('Enter a valid positive simulated capital amount.');
+
+    const result = evaluateAllocation({
+      portfolio,
+      snapshots: positionSnapshots,
+      totalNav,
+      company: comp,
+      amount: allocAmount,
+    });
+    if (!result.ok) {
+      setGuardrailError(result.error);
       return;
     }
-    if (allocAmount > portfolio.cashBalance) {
-      setGuardrailError('Insufficient simulated cash balance for this allocation.');
-      return;
-    }
-
-    const existingSnap = positionSnapshots.find((p) => p.companyCode === comp.code);
-    const newPositionValue = (existingSnap ? existingSnap.marketValue : 0) + allocAmount;
-    const projectedPositionPct = totalNav > 0 ? (newPositionValue / totalNav) * 100 : 100;
-
-    if (projectedPositionPct > portfolio.maxPositionPct) {
-      setGuardrailError(
-        `Blocked by Position Limit Guardrail: ${projectedPositionPct.toFixed(1)}% exceeds max ${portfolio.maxPositionPct}% single-position limit.`
-      );
-      return;
-    }
-
-    const sectorValue =
-      positionSnapshots
-        .filter((p) => p.sectorLabel === comp.sectorLabel)
-        .reduce((s, p) => s + p.marketValue, 0) + allocAmount;
-    const projectedSectorPct = totalNav > 0 ? (sectorValue / totalNav) * 100 : 100;
-
-    if (projectedSectorPct > portfolio.maxSectorPct) {
-      setGuardrailError(
-        `Blocked by Sector Exposure Guardrail: ${projectedSectorPct.toFixed(1)}% exceeds max ${portfolio.maxSectorPct}% sector limit.`
-      );
-      return;
-    }
-
-    const price = comp.quantSummary.latestClose > 0 ? comp.quantSummary.latestClose : 100;
-    const addedShares = Number((allocAmount / price).toFixed(2));
-    const existingPos = portfolio.positions.find((p) => p.companyCode === comp.code);
-
-    const updatedPositions = existingPos
-      ? portfolio.positions.map((p) =>
-          p.companyCode === comp.code
-            ? {
-                ...p,
-                shares: Number((p.shares + addedShares).toFixed(2)),
-                allocatedCapital: Number((p.allocatedCapital + allocAmount).toFixed(2)),
-                avgEntryPrice: Number(
-                  ((p.allocatedCapital + allocAmount) / (p.shares + addedShares)).toFixed(2)
-                ),
-              }
-            : p
-        )
-      : [
-          ...portfolio.positions,
-          {
-            companyCode: comp.code,
-            sectorLabel: comp.sectorLabel,
-            shares: addedShares,
-            avgEntryPrice: price,
-            allocatedCapital: allocAmount,
-            addedAt: new Date().toISOString(),
-          },
-        ];
 
     setBusy(true);
     try {
       await onUpdatePortfolio({
         ...portfolio,
-        cashBalance: Number((portfolio.cashBalance - allocAmount).toFixed(2)),
-        positions: updatedPositions,
+        cashBalance: result.cashBalance,
+        positions: result.positions,
       });
       onToast?.(
         'success',
@@ -285,16 +143,12 @@ export const PortfolioManagerView: React.FC<PortfolioManagerViewProps> = ({
   };
 
   const handleClosePosition = async (code: string) => {
-    const snap = positionSnapshots.find((p) => p.companyCode === code);
-    if (!snap) return;
+    const updated = closePaperPosition(portfolio, positionSnapshots, code);
+    if (!updated) return;
     setBusy(true);
     setGuardrailError(null);
     try {
-      await onUpdatePortfolio({
-        ...portfolio,
-        cashBalance: Number((portfolio.cashBalance + snap.marketValue).toFixed(2)),
-        positions: portfolio.positions.filter((p) => p.companyCode !== code),
-      });
+      await onUpdatePortfolio(updated);
       onToast?.('info', 'Paper Position Closed', `${code} settled back to simulated cash.`);
     } catch (err) {
       setGuardrailError(err instanceof Error ? err.message : 'Failed to close paper position.');
